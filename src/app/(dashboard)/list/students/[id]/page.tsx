@@ -5,7 +5,14 @@ import PerformanceChart from "@/components/PerformanceChart";
 import PersonalSideLinks from "@/components/PersonalSideLinks";
 import PersonalCard from "@/components/UI/PersonalCard";
 import { convertToDayMonthYear, convertToMonthYear } from "@/lib/helpers";
-import { getAnnouncememnts, getStudentById } from "@/lib/service-data";
+import {
+  assertCanViewStudent,
+  guardPage,
+  requireObjectId,
+  requireUser,
+} from "@/lib/authz";
+import { getAnnouncements, getStudentById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import React from "react";
 
 const generatePersonalInfo = (student: any) => [
@@ -116,8 +123,15 @@ interface Params {
 
 async function page({ params }: Params) {
   const session = await auth();
-  const student = await getStudentById(params.id);
-  const announcements = await getAnnouncememnts();
+  await guardPage(async () => {
+    const user = await requireUser();
+    await assertCanViewStudent(user, requireObjectId(params.id));
+  });
+  const [student, announcements] = await Promise.all([
+    getStudentById(params.id),
+    getAnnouncements(),
+  ]);
+  if (!student) notFound();
   const personalInfo = generatePersonalInfo(student);
   const proInfo = generateProInfo(student);
   const sideLinks = generateSideLinks(params.id);

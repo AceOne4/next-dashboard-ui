@@ -1,42 +1,13 @@
-import dbConnect from "@/lib/mongoDB";
-import { Teacher } from "@/models";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { EVERYONE, HttpError, requireObjectId, withAuth } from "@/lib/authz";
+import { getTeacherById } from "@/lib/queries";
 
-interface Params {
-  params: {
-    teacherId: string;
-  };
-}
-export async function GET(req: NextRequest, { params }: Params) {
-  try {
-    const { teacherId } = params;
+type Ctx = { params: { teacherId: string } };
 
-    await dbConnect();
-    const teacher = await Teacher.findById(teacherId)
-      .populate({
-        path: "lessons", // Ensure this matches your Result model
-        populate: {
-          path: "subject",
-          model: "Subject",
-        },
-      })
-      .populate({
-        path: "classes", // Ensure this matches your Result model
-        populate: {
-          path: "students",
-          model: "Student",
-        },
-      });
-    const teacherResponse = {
-      id: teacher._id.toString(), // Create a new id field
-      ...teacher.toObject(), // Convert Mongoose document to plain object
-    };
-
-    return NextResponse.json(teacherResponse, { status: 200 });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch The teacher" },
-      { status: 500 }
-    );
-  }
-}
+export const GET = withAuth<Ctx>(EVERYONE, async (_req, { params }, user) => {
+  const id = requireObjectId(params.teacherId);
+  void user; // any logged-in user may view a teacher profile; passwords are never selected
+  const record = await getTeacherById(id);
+  if (!record) throw new HttpError(404, "Not found");
+  return NextResponse.json(record);
+});

@@ -1,14 +1,18 @@
-import { auth } from "@/auth/auth";
 import Annocements from "@/components/Annocements";
 import BigCalendar from "@/components/BigCalendar";
 import ScheduleSwitcher from "@/components/student/StudentSwitcher";
-import { getAnnouncememnts, getParentById } from "@/lib/service-data";
+import { requireUser, guardPage } from "@/lib/authz";
+import { getAnnouncements, getParentById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import React from "react";
 
 export default async function page() {
-  const session = await auth();
-  const announcements = await getAnnouncememnts();
-  const parent = await getParentById(session?.user.id);
+  const user = await guardPage(() => requireUser(["parent"]));
+  const [announcements, parent] = await Promise.all([
+    getAnnouncements(),
+    getParentById(user.id),
+  ]);
+  if (!parent) notFound();
   return (
     <div className="flex-1 p-4 flex gap-4 flex-col xl:flex-row">
       {/* LEFT */}

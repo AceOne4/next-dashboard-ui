@@ -5,7 +5,9 @@ import PerformanceChart from "@/components/PerformanceChart";
 import PersonalSideLinks from "@/components/PersonalSideLinks";
 import PersonalCard from "@/components/UI/PersonalCard";
 import { convertToDayMonthYear, convertToMonthYear } from "@/lib/helpers";
-import { getAnnouncememnts, getTeacherById } from "@/lib/service-data";
+import { guardPage, requireObjectId, requireUser } from "@/lib/authz";
+import { getAnnouncements, getTeacherById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import React from "react";
 
 interface Params {
@@ -108,8 +110,15 @@ const generateTeacherData = (teacher: any) => ({
 });
 
 async function page({ params }: Params) {
-  const teacher = await getTeacherById(params.id);
-  const announcements = await getAnnouncememnts();
+  await guardPage(async () => {
+    await requireUser();
+    requireObjectId(params.id);
+  });
+  const [teacher, announcements] = await Promise.all([
+    getTeacherById(params.id),
+    getAnnouncements(),
+  ]);
+  if (!teacher) notFound();
   const session = await auth();
 
   const personalInfo = generatePersonalInfo(teacher);

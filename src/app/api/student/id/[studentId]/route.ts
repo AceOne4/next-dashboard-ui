@@ -1,42 +1,13 @@
-import dbConnect from "@/lib/mongoDB";
-import { Student } from "@/models";
-import { NextRequest, NextResponse } from "next/server";
-import path from "path";
+import { NextResponse } from "next/server";
+import { EVERYONE, HttpError, assertCanViewStudent, requireObjectId, withAuth } from "@/lib/authz";
+import { getStudentById } from "@/lib/queries";
 
-interface Params {
-  params: {
-    studentId: string;
-  };
-}
-export async function GET(req: NextRequest, { params }: Params) {
-  try {
-    const { studentId } = params;
-    await dbConnect();
-    const student = await Student.findById(studentId)
-      .populate({
-        path: "class", // Primary path to populate in your Result model
-        populate: [
-          {
-            path: "lessons", // Populate the lessons under class
-            model: "Lesson",
-            populate: {
-              path: "subject", // Populate the subject within each lesson
-              model: "Subject",
-            },
-          },
-          {
-            path: "students", // Populate the students under class
-            model: "Student",
-          },
-        ],
-      })
-      .populate("grade");
+type Ctx = { params: { studentId: string } };
 
-    return NextResponse.json(student, { status: 200 });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch The teacher" },
-      { status: 500 }
-    );
-  }
-}
+export const GET = withAuth<Ctx>(EVERYONE, async (_req, { params }, user) => {
+  const id = requireObjectId(params.studentId);
+  await assertCanViewStudent(user, id);
+  const record = await getStudentById(id);
+  if (!record) throw new HttpError(404, "Not found");
+  return NextResponse.json(record);
+});

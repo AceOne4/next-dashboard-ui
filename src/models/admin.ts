@@ -10,7 +10,7 @@ interface IAdmin extends Document {
 const adminSchema = new Schema<IAdmin>({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
+  password: { type: String, required: true, select: false }, // never returned unless explicitly selected
   role: { type: String, default: "admin" },
 });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { FieldError, useForm } from "react-hook-form";
 import { z } from "zod";
 import InputField from "../InputField";
 import { subjectSchema } from "@/lib/zod";
@@ -47,7 +47,7 @@ const SubjectForm = ({
             .map((teacher: TTeacher) => teacher._id)
             .join(", ")}
           register={register}
-          error={errors?.teachers}
+          error={errors?.teachers as FieldError | undefined}
         />
       </div>
       <button className="bg-blue-400 text-white p-2 rounded-md">

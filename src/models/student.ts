@@ -30,8 +30,8 @@ const studentSchema = new Schema<IStudent>({
   username: { type: String, required: true, unique: true },
   name: { type: String, required: true },
   surname: { type: String, required: true },
-  email: { type: String, unique: true }, // Optional field, unique
-  phone: { type: String, unique: true }, // Optional field, unique
+  email: { type: String, unique: true, sparse: true }, // optional; sparse so many docs may omit it
+  phone: { type: String, unique: true, sparse: true }, // optional; sparse so many docs may omit it
   address: { type: String, required: true },
   img: { type: String }, // Optional field for image
   bloodType: { type: String, required: true },
@@ -43,7 +43,7 @@ const studentSchema = new Schema<IStudent>({
   attendances: [{ type: Schema.Types.ObjectId, ref: "Attendance" }], // Array of Attendance IDs
   results: [{ type: Schema.Types.ObjectId, ref: "Result" }], // Array of Result IDs
   birthday: { type: Date, required: true }, // Birthday field
-  password: String,
+  password: { type: String, select: false }, // never returned unless explicitly selected
 });
 
 export const Student =

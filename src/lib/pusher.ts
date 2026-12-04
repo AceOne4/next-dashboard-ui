@@ -1,19 +1,22 @@
-import PusherServer from "pusher";
 import Pusher from "pusher-js";
 
-// Server-side Pusher instance (used in API routes, etc.)
-export const pusherServer = new PusherServer({
-  appId: process.env.NEXT_PUBLIC_PUSHER_APP_ID as string,
-  key: process.env.NEXT_PUBLIC_PUSHER_KEY as string, // Use the Pusher key, not the secret
-  secret: process.env.NEXT_PUBLIC_PUSHER_SECRET as string, // Only for server-side
-  cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER as string,
-  useTLS: true, // Ensure TLS for secure connections
-});
+/**
+ * Browser-side Pusher client. Only uses the public key; no secrets here.
+ *
+ * `private-*` channels are authorized by /api/pusher/auth, which checks the
+ * logged-in user's session before letting them subscribe.
+ */
+let client: Pusher | null = null;
 
-// Client-side Pusher instance (used in React components)
-export const pusherClient = new Pusher(
-  process.env.NEXT_PUBLIC_PUSHER_KEY as string, // Use the key, not the secret
-  {
-    cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER as string,
+export function getPusherClient(): Pusher {
+  if (!client) {
+    client = new Pusher(process.env.NEXT_PUBLIC_PUSHER_KEY as string, {
+      cluster: process.env.NEXT_PUBLIC_PUSHER_CLUSTER as string,
+      channelAuthorization: {
+        endpoint: "/api/pusher/auth",
+        transport: "ajax",
+      },
+    });
   }
-);
+  return client;
+}

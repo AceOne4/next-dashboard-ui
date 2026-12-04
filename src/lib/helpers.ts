@@ -1,5 +1,3 @@
-import bcrypt from "bcryptjs";
-
 export const isTeacher = (item: any): item is TTeacher =>
   typeof item === "object" &&
   item !== null &&
@@ -136,11 +134,6 @@ export const convertToDayMonthYear = (timestamp: string): string => {
   return date.toLocaleDateString("en-US", options);
 };
 ///////////////////////////////////
-//Function to hash passwords
-export const hashPassword = async (password: string) => {
-  const salt = await bcrypt.genSalt(10);
-  return bcrypt.hash(password, salt);
-};
 ///////////
 export function capitalizeFirstChar(str: string) {
   if (!str) return str;
@@ -174,7 +167,9 @@ export const formatDateTimeForInput = (isoDateTime: string) => {
   return formattedDate;
 };
 
-// Helper functions to create channel identifiers
+// Helper functions to create channel identifiers.
+// Channels are `private-*` so Pusher asks /api/pusher/auth before letting
+// anyone subscribe (see canAccessChannel in src/lib/authz.ts).
 
 // Generates a unique identifier for direct messages
 export const getDirectChannelId = (
@@ -183,21 +178,21 @@ export const getDirectChannelId = (
 ): string => {
   // Sort IDs to maintain a consistent pattern
   const sortedIds = [userId1, userId2].sort();
-  return `direct${sortedIds[0]}-${sortedIds[1]}`;
+  return `private-direct-${sortedIds[0]}-${sortedIds[1]}`;
 };
 
 // Generates a unique identifier for a group chat
 export const getGroupChannelId = (groupId: string): string => {
-  return `group${groupId}`;
+  return `private-group-${groupId}`;
 };
 
 // Function to check if a channel is a direct message or a group chat
 export const isGroupChat = (channel: string): boolean => {
-  return channel.startsWith("group");
+  return channel.startsWith("private-group-");
 };
 
 export const isDirectMessage = (channel: string): boolean => {
-  return channel.startsWith("direct");
+  return channel.startsWith("private-direct-");
 };
 
 type UserType = "Teacher" | "Parent" | "Student" | "Admin";

@@ -1,6 +1,25 @@
-import { pusherClient } from "@/lib/pusher";
+import { getPusherClient } from "@/lib/pusher";
 import { getStudentById, getTeacherById } from "@/lib/service-data";
 import { useEffect } from "react";
+import type { Channel } from "pusher-js";
+
+const toId = (value: any): string => String(value?._id ?? value);
+
+async function fetchClassIds(role: string, userId: string): Promise<string[]> {
+  switch (role) {
+    case "student": {
+      const student = await getStudentById(userId);
+      return student?.class ? [toId(student.class)] : [];
+    }
+    case "teacher": {
+      const teacher = await getTeacherById(userId);
+      return (teacher?.classes ?? []).map(toId);
+    }
+    default:
+      // admins and parents have no class-specific channels (yet)
+      return [];
+  }
+}
 
 const usePusherNotifications = (
   userId: string,
@@ -9,100 +28,47 @@ const usePusherNotifications = (
 ) => {
   useEffect(() => {
     if (!userId) return;
-    const fetchClassesId = async (role: string) => {
-      switch (role) {
-        case "admin":
-          return;
-        case "student":
-          const student = await getStudentById(userId);
-          return [student.class];
-        case "teacher":
-          const teacher = await getTeacherById(userId);
-          return teacher.classes;
-        case "parent":
-          return [];
-        default:
-          console.log("Something went wrong");
-          return [];
+
+    const pusher = getPusherClient();
+    const channels: Channel[] = [];
+    let cancelled = false;
+
+    const push = (data: TNotification) =>
+      setNotifications((prev) => [data, ...prev]);
+
+    const listen = (name: string, event: string) => {
+      const channel = pusher.subscribe(name);
+      channel.bind(event, push);
+      channels.push(channel);
+    };
+
+    // School-wide, public channels
+    listen("general-announcement", "new-general-announcement");
+    listen("general-event", "new-general-event");
+    // This user's private channel (authorized by /api/pusher/auth)
+    listen(`private-message-${userId}`, "new-private-message");
+
+    fetchClassIds(role, userId)
+      .then((classIds) => {
+        if (cancelled) return; // component unmounted while we were fetching
+        for (const classId of classIds) {
+          listen(`private-class-${classId}-announcement`, "new-announcement");
+          listen(`private-class-${classId}-event`, "new-event");
+          listen(`private-class-${classId}-message`, "new-message");
+        }
+      })
+      .catch((error) => console.error("Failed to load notification channels:", error));
+
+    // Returned directly from the effect so React actually runs it on unmount
+    // (previously it was returned from an inner async function and ignored).
+    return () => {
+      cancelled = true;
+      for (const channel of channels) {
+        channel.unbind_all();
+        pusher.unsubscribe(channel.name);
       }
     };
-
-    const setupPusherChanner = async () => {
-      const classIds = await fetchClassesId(role);
-
-      // Subscribe to class-specific channels
-      classIds.forEach((classId: string) => {
-        const announcementChannel = pusherClient.subscribe(
-          `class-${classId}-announcement`
-        );
-        const eventChannel = pusherClient.subscribe(`class-${classId}-event`);
-        const messageChannel = pusherClient.subscribe(
-          `class-${classId}-message`
-        );
-
-        // Listen for new announcements
-        announcementChannel.bind("new-announcement", (data: TNotification) => {
-          setNotifications((prev) => [data, ...prev]);
-        });
-
-        // Listen for new events
-        eventChannel.bind("new-event", (data: TNotification) => {
-          setNotifications((prev) => [data, ...prev]);
-        });
-
-        // Listen for new class messages
-        messageChannel.bind("new-message", (data: TNotification) => {
-          setNotifications((prev) => [data, ...prev]);
-        });
-      });
-      // Unique private message channel based on the receiver ID
-      const privateMessageChannel = pusherClient.subscribe(
-        `private-message-${userId}`
-      );
-
-      const generalAnnouncementChannel =
-        pusherClient.subscribe(`general-announcement`);
-      const generalEventChannel = pusherClient.subscribe(`general-event`);
-
-      // Listen for private messages on the unique channel
-      privateMessageChannel.bind(
-        "new-private-message",
-        (data: TNotification) => {
-          setNotifications((prev) => [data, ...prev]);
-        }
-      );
-
-      // Listen for general announcements
-      generalAnnouncementChannel.bind(
-        "new-general-announcement",
-        (data: TNotification) => {
-          setNotifications((prev) => [data, ...prev]);
-        }
-      );
-
-      // Listen for general events
-      generalEventChannel.bind("new-general-event", (data: TNotification) => {
-        setNotifications((prev) => [data, ...prev]);
-      });
-
-      // Cleanup on component unmount
-      return () => {
-        privateMessageChannel.unbind_all();
-        generalAnnouncementChannel.unbind_all();
-        generalEventChannel.unbind_all();
-
-        classIds.forEach((classId: string) => {
-          pusherClient.unsubscribe(`class-${classId}-announcement`);
-          pusherClient.unsubscribe(`class-${classId}-event`);
-          pusherClient.unsubscribe(`class-${classId}-message`);
-        });
-        privateMessageChannel.unsubscribe();
-        generalAnnouncementChannel.unsubscribe();
-        generalEventChannel.unsubscribe();
-      };
-    };
-    setupPusherChanner();
-  }, [role, userId, setNotifications]); // Include setNotifications in the dependencies array
+  }, [role, userId, setNotifications]);
 };
 
 export default usePusherNotifications;

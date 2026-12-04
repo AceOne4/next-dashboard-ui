@@ -116,8 +116,10 @@ const MessageInput: React.FC<MessageInputProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessage(e.target.value);
 
+    if (!selectedContact) return;
+
     // Send typing indicator to the receiver
-    if ((selectedContact as GroupChat).classId) {
+    if ("classId" in selectedContact) {
       sendTypingStatus(
         getGroupChannelId((selectedContact as GroupChat).classId),
         sessionId,
@@ -146,7 +148,10 @@ const MessageInput: React.FC<MessageInputProps> = ({
   };
 
   const stopTyping = () => {
-    if (selectedContact?.id === "puplic") {
+    if (!selectedContact) return;
+    // was `selectedContact?.id === "puplic"` (typo), which never matched,
+    // so group chats never cleared their typing indicator
+    if ("classId" in selectedContact) {
       sendTypingStatus(
         getGroupChannelId((selectedContact as GroupChat).classId),
         sessionId,

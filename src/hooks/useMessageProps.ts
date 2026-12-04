@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { pusherClient } from "@/lib/pusher";
+import { getPusherClient } from "@/lib/pusher";
 import { getMessagesbyChannel } from "@/lib/service-data";
 import {
   getDirectChannelId,
@@ -34,16 +34,18 @@ const useMessages = ({ selectedContact, userId }: UseMessagesProps) => {
 
   const subscribeToChannel = useCallback(
     (channelName: string) => {
-      pusherClient.subscribe(channelName);
+      // Bind on the channel (not globally) so events from other chats
+      // don't leak into this one.
+      const channel = getPusherClient().subscribe(channelName);
 
-      pusherClient.bind("upcoming-message", (data: TMessage) => {
+      channel.bind("upcoming-message", (data: TMessage) => {
         if (isDirectMessage(data.channel))
           setPrivateMessages((prev) => [...prev, data]);
         if (isGroupChat(data.channel))
           setClassMessages((prev) => [...prev, data]);
       });
 
-      pusherClient.bind("typing-status", (data: TypingStatusData) => {
+      channel.bind("typing-status", (data: TypingStatusData) => {
         const { userId: senderId, typing } = data;
         if (senderId !== userId) setIsTyping(typing);
       });
@@ -67,9 +69,9 @@ const useMessages = ({ selectedContact, userId }: UseMessagesProps) => {
     subscribeToChannel(channelName);
 
     return () => {
-      pusherClient.unsubscribe(channelName);
-      pusherClient.unbind("upcoming-message");
-      pusherClient.unbind("typing-status");
+      const pusher = getPusherClient();
+      pusher.channel(channelName)?.unbind_all();
+      pusher.unsubscribe(channelName);
     };
   }, [selectedContact, userId, subscribeToChannel, fetchMessages]);
 

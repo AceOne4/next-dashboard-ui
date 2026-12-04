@@ -52,7 +52,7 @@ export default function Navbar({ sesssion }: Tsession) {
             {sesssion?.user.name}
           </span>
           <span className="text-[10px] text-gray-500  text-right">
-            {capitalizeFirstChar(sesssion?.user.role)}
+            {capitalizeFirstChar(sesssion?.user.role ?? "")}
           </span>
         </div>
         <Image

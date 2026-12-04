@@ -1,55 +1,27 @@
-import { getAllData } from "@/lib/dataFetching";
-import dbConnect from "@/lib/mongoDB";
-import { Lesson, Student } from "@/models";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import {
+  EVERYONE,
+  assertCanViewStudent,
+  assertStaff,
+  parsePaging,
+  requireObjectId,
+  withAuth,
+} from "@/lib/authz";
+import { lessonsForStudents, lessonsForTeacher } from "@/lib/queries";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    let lessons;
+// ?Tlesson=<teacherId>  -> lessons taught by that teacher (staff only)
+// ?Slesson=<studentId>  -> lessons for that student (staff, the student, or their parent)
+export const GET = withAuth(EVERYONE, async (req, _ctx, user) => {
+  const params = req.nextUrl.searchParams;
+  const paging = parsePaging(req);
 
-    const page = searchParams.get("page");
-    const limit = 10; // Set your desired number of items per page
-    const numberOfPage = parseInt(page as string, 10);
-    const skip = (numberOfPage - 1) * limit;
-
-    await dbConnect();
-
-    if (Array.from(searchParams.keys()).includes("Tlesson")) {
-      const teacherId = searchParams.get("Tlesson");
-      lessons = await Lesson.find({ teacher: teacherId })
-        .populate("subject class teacher")
-        .limit(limit)
-        .skip(skip);
-    } else {
-      const studentId = searchParams.get("Slesson");
-      const student = await Student.findById(studentId).populate("class");
-
-      // Fetch lessons for the student's class
-      lessons = await Lesson.find({ class: student.class._id })
-        .populate("subject class teacher")
-        .limit(limit)
-        .skip(skip);
-    }
-    const transformedLesson = lessons.map((teacher) => {
-      const transformedLesson = teacher.toObject(); // Convert Mongoose document to a plain object
-      transformedLesson.id = transformedLesson._id; // Add 'id' field
-      delete transformedLesson._id; // Remove '_id' field
-      return transformedLesson;
-    });
-
-    const count = lessons.length;
-    return NextResponse.json(
-      {
-        items: transformedLesson,
-        count,
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch lessons" },
-      { status: 500 }
-    );
+  if (params.has("Tlesson")) {
+    assertStaff(user);
+    const teacherId = requireObjectId(params.get("Tlesson"));
+    return NextResponse.json(await lessonsForTeacher(teacherId, paging));
   }
-}
+
+  const studentId = requireObjectId(params.get("Slesson"));
+  await assertCanViewStudent(user, studentId);
+  return NextResponse.json(await lessonsForStudents([studentId], paging));
+});

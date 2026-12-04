@@ -1,39 +1,13 @@
-import dbConnect from "@/lib/mongoDB";
-import { Parent } from "@/models";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { EVERYONE, HttpError, assertCanViewParent, requireObjectId, withAuth } from "@/lib/authz";
+import { getParentById } from "@/lib/queries";
 
-interface Params {
-  params: {
-    parentId: string;
-  };
-}
-export async function GET(req: NextRequest, { params }: Params) {
-  try {
-    const { parentId } = params;
+type Ctx = { params: { parentId: string } };
 
-    await dbConnect();
-
-    const parent = await Parent.findById(parentId).populate({
-      path: "students",
-      populate: {
-        path: "class", // Ensure this matches your Result model
-        model: "Class",
-        populate: {
-          path: "lessons",
-          model: "Lesson",
-          populate: {
-            path: "subject",
-            model: "Subject",
-          },
-        },
-      },
-    });
-
-    return NextResponse.json(parent, { status: 200 });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch The teacher" },
-      { status: 500 }
-    );
-  }
-}
+export const GET = withAuth<Ctx>(EVERYONE, async (_req, { params }, user) => {
+  const id = requireObjectId(params.parentId);
+  assertCanViewParent(user, id);
+  const record = await getParentById(id);
+  if (!record) throw new HttpError(404, "Not found");
+  return NextResponse.json(record);
+});

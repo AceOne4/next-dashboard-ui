@@ -1,24 +1,14 @@
-import { getAllData } from "@/lib/dataFetching";
-import dbConnect from "@/lib/mongoDB";
-import { Result } from "@/models";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { EVERYONE, parsePaging, visibleStudentIds, withAuth } from "@/lib/authz";
+import { listAll, resultsForStudents } from "@/lib/queries";
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const page = searchParams.get("page");
-    const limit = 10; // Set your desired number of items per page
-    const numberOfPage = parseInt(page as string, 10);
-
-    const skip = (numberOfPage - 1) * limit;
-    await dbConnect();
-    const results = await getAllData(Result, limit, skip, ["student"]);
-
-    return NextResponse.json(results, { status: 200 });
-  } catch (error) {
-    return NextResponse.json(
-      { error: "Failed to fetch results" },
-      { status: 500 }
-    );
-  }
-}
+// Staff see every result; students and parents only see their own / their children's.
+export const GET = withAuth(EVERYONE, async (req, _ctx, user) => {
+  const paging = parsePaging(req);
+  const studentIds = await visibleStudentIds(user);
+  const result =
+    studentIds === null
+      ? await listAll("result", paging)
+      : await resultsForStudents(studentIds, paging);
+  return NextResponse.json(result);
+});

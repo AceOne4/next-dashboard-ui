@@ -36,14 +36,14 @@ const MessagesPage: React.FC = () => {
               <ClassChat
                 messages={classMessages}
                 selectedContact={selectedContact}
-                sessionId={session?.user.id}
+                sessionId={session?.user.id ?? ""}
                 isTyping={isTyping}
               />
             ) : (
               <PrivateChat
                 messages={privateMessages}
                 selectedContact={selectedContact}
-                sessionId={session?.user.id}
+                sessionId={session?.user.id ?? ""}
                 isTyping={isTyping}
               />
             )
@@ -57,10 +57,10 @@ const MessagesPage: React.FC = () => {
         </div>
 
         <MessageInput
-          sessionId={session?.user.id}
+          sessionId={session?.user.id ?? ""}
           selectedContact={selectedContact}
-          role={session?.user.role}
-          name={session?.user.name}
+          role={session?.user.role ?? ""}
+          name={session?.user.name ?? ""}
         />
       </div>
     </div>

@@ -5,7 +5,6 @@ import EventCalendar from "@/components/events/EventCalendar";
 import FinanceChart from "@/components/FinanceChart";
 import UserCard from "@/components/UserCard";
 import { fetchAllData, processAttendance } from "@/lib/fetchDataAdminPage";
-import { hashPassword } from "@/lib/helpers";
 
 async function page() {
   const {
@@ -21,7 +20,6 @@ async function page() {
 
   const staffCount = teachers.count + parents.count + admins.count;
   const weeklyData = processAttendance(attendance);
-  const password = await hashPassword("AD@58616856");
 
   return (
     <div className="flex flex-col gap-4 p-4 md:flex-row">

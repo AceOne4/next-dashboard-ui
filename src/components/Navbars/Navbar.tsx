@@ -1,7 +1,7 @@
 "use client";
 import Image from "next/image";
 import React, { useState } from "react";
-import SearchInput from "../UI/SearchInput";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Session } from "next-auth";
 import { capitalizeFirstChar } from "@/lib/helpers";
 import { signOutAction } from "@/lib/actionServer";
@@ -14,25 +14,49 @@ type Tsession = {
 export default function Navbar({ sesssion }: Tsession) {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const role = sesssion?.user.role;
+  const userId = sesssion?.user.id;
+  const profileHref =
+    role && userId && role !== "admin" ? `/list/${role}s/${userId}` : "/admin";
+
+  const onSearch = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    router.push(q ? `${pathname}?q=${encodeURIComponent(q)}` : pathname);
+  };
+
   const toggleDropdown = () => {
     setIsDropdownOpen((prev) => !prev);
   };
   return (
     <div className="flex items-center justify-between p-4">
-      {/*SearchBar*/}
-      <div className="hidden lg:flex md:flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300 p-2">
-        <SearchInput />
-      </div>
+      {/* Search: on a list page, filters that list (via ?q=) */}
+      {pathname.startsWith("/list/") && (
+        <form
+          onSubmit={onSearch}
+          className="hidden lg:flex md:flex items-center gap-2 text-xs rounded-full ring-[1.5px] ring-gray-300 p-2"
+        >
+          <Image src="/search.png" alt="" width={14} height={14} />
+          <input
+            name="q"
+            type="search"
+            placeholder="Search this list…"
+            defaultValue={searchParams.get("q") ?? ""}
+            className="w-[200px] p-2 bg-transparent outline-none"
+          />
+        </form>
+      )}
       {/*Icon and User*/}
       <div className="flex items-center gap-6 justify-end w-full">
         <Link
           href={"/list/messages"}
           className="bg-white rounded-full w-7 h-7 flex items-start justify-center cursor-pointer relative"
         >
-          <Image src="/message.png" alt="message" width={20} height={20} />
-          <span className="text-xs absolute -top-3 -right-3 w-5 h-5 flex items-center justify-center bg-purple-500 text-white rounded-full">
-            1
-          </span>
+          <Image src="/message.png" alt="Messages" width={20} height={20} />
         </Link>
         <div className="bg-white rounded-full w-7 h-7 flex items-start justify-center cursor-pointer relative">
           <NotificationBell>
@@ -43,9 +67,6 @@ export default function Navbar({ sesssion }: Tsession) {
               height={20}
             />
           </NotificationBell>
-          <span className=" text-xs absolute -top-3 -right-3 w-5 h-5 flex items-center justify-center bg-purple-500 text-white rounded-full">
-            1
-          </span>
         </div>
         <div className="flex flex-col relative">
           <span className="text-xs leading-3 font-medium">
@@ -66,7 +87,7 @@ export default function Navbar({ sesssion }: Tsession) {
         {isDropdownOpen && (
           <div className="absolute right-0 top-14 mt-2 w-48 bg-gray-50 shadow-lg rounded-md z-10 ">
             <Link
-              href="/profile" // Link to profile page
+              href={profileHref}
               className="block px-4 py-2 text-sm text-gray-700 border-b-2 border-gray-200 hover:bg-gray-100 mb-1"
             >
               Profile

@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { canAccessChannel, requireUser } from "./authz";
 import { pusherServer } from "./pusher-server";
 import {
+  allClassesWithStudents,
+  allTeachers,
   createMessage,
   getParentById,
   getStudentById,
@@ -129,9 +131,14 @@ export const FetchContactsList = async (_role?: string, _id?: string) => {
   };
 
   switch (role) {
-    case "admin":
-      // TODO: admin contact list (all classes / users) is not implemented yet.
-      return { classChat: [], contacts: [] };
+    case "admin": {
+      // Admins can join every class chat and message any teacher.
+      const [classes, teachers] = await Promise.all([
+        allClassesWithStudents(),
+        allTeachers(),
+      ]);
+      return { classChat: classes.map(createClassChat), contacts: teachers };
+    }
 
     case "student": {
       const student = await getStudentById(id);

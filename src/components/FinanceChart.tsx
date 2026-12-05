@@ -13,6 +13,8 @@ import {
 } from "recharts";
 import CardHeader from "./UI/CardHeader";
 
+// Sample data: there is no finance model yet. Replace with real figures
+// once fees and expenses are tracked.
 const data = [
   {
     name: "Jan",
@@ -80,7 +82,7 @@ function FinanceChart() {
   return (
     <div className="bg-white rounded-xl w-full h-full p-4">
       {/* title */}
-      <CardHeader name="Finance" />
+      <CardHeader name="Finance (sample data)" />
 
       <div className="w-full h-full">
         <ResponsiveContainer width="100%" height="90%">

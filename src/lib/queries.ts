@@ -275,3 +275,19 @@ export async function createMessage(message: Record<string, unknown>) {
   const created = await Message.create(message);
   return serialize<any>(created.toObject());
 }
+
+// ---------------------------------------------------------------------------
+// Chat contacts for admins
+// ---------------------------------------------------------------------------
+
+export async function allClassesWithStudents() {
+  await dbConnect();
+  const classes = await Class.find().populate("students").sort({ name: 1 }).lean();
+  return serialize<any[]>(classes.map(withId));
+}
+
+export async function allTeachers() {
+  await dbConnect();
+  const teachers = await Teacher.find().sort({ name: 1 }).lean();
+  return serialize<any[]>(teachers.map(withId));
+}

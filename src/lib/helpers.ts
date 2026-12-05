@@ -1,3 +1,4 @@
+import { directChannel, groupChannel } from "./channels";
 export const isTeacher = (item: any): item is TTeacher =>
   typeof item === "object" &&
   item !== null &&
@@ -172,19 +173,10 @@ export const formatDateTimeForInput = (isoDateTime: string) => {
 // anyone subscribe (see canAccessChannel in src/lib/authz.ts).
 
 // Generates a unique identifier for direct messages
-export const getDirectChannelId = (
-  userId1: string,
-  userId2: string
-): string => {
-  // Sort IDs to maintain a consistent pattern
-  const sortedIds = [userId1, userId2].sort();
-  return `private-direct-${sortedIds[0]}-${sortedIds[1]}`;
-};
+export const getDirectChannelId = (userId1: string, userId2: string): string =>
+  directChannel(userId1, userId2);
 
-// Generates a unique identifier for a group chat
-export const getGroupChannelId = (groupId: string): string => {
-  return `private-group-${groupId}`;
-};
+export const getGroupChannelId = (groupId: string): string => groupChannel(groupId);
 
 // Function to check if a channel is a direct message or a group chat
 export const isGroupChat = (channel: string): boolean => {

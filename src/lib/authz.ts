@@ -9,6 +9,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth/auth";
 import type { UserRole } from "@/auth/auth.config";
 import dbConnect from "@/lib/mongoDB";
+import { parseChannel } from "@/lib/channels";
 import { Student } from "@/models";
 import {
   classIdsForTeacher,
@@ -171,14 +172,15 @@ export async function isMemberOfClass(user: SessionUser, classId: string) {
  *   private-message-<userId>          → only that user
  */
 export async function canAccessChannel(user: SessionUser, channel: string) {
-  let match = channel.match(/^private-direct-([a-f0-9]{24})-([a-f0-9]{24})$/i);
-  if (match) return match[1] === user.id || match[2] === user.id;
-
-  match = channel.match(/^private-(?:group|class)-([a-f0-9]{24})(?:-[a-z]+)?$/i);
-  if (match) return isMemberOfClass(user, match[1]);
-
-  match = channel.match(/^private-message-([a-f0-9]{24})$/i);
-  if (match) return match[1] === user.id;
-
-  return false;
+  const parsed = parseChannel(channel);
+  switch (parsed.kind) {
+    case "direct":
+      return parsed.userIds.includes(user.id);
+    case "class":
+      return isMemberOfClass(user, parsed.classId);
+    case "inbox":
+      return parsed.userId === user.id;
+    default:
+      return false;
+  }
 }

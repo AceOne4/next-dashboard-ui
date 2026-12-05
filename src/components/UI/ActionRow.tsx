@@ -112,12 +112,9 @@ export default function ActionRow({
           <Image src="/view.png" alt="view" width={16} height={16} />
         </button>
 
-        {data?.user.role === "admin" && (
-          <>
-            <FormModal table={table} type="delete" id={id} />
-            <FormModal table={table} type="update" data={item} />
-          </>
-        )}
+        {/* FormModal hides itself for roles that can't edit this table */}
+        <FormModal table={table} type="update" data={item} />
+        <FormModal table={table} type="delete" id={id} />
       </div>
       {isModalOpen && renderModal()}
     </td>

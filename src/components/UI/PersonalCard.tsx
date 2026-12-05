@@ -100,9 +100,7 @@ function PersonalCard({
           <div className="flex items-center gap-4">
             <h1 className="text-xl font-semibold">{name}</h1>
 
-            {session?.user.role === "admin" && (
-              <FormModal table={table} type="update" data={data} />
-            )}
+            <FormModal table={table} type="update" data={data} />
           </div>
 
           <p className="text-sm text-gray-500">{discreption}</p>

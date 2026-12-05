@@ -1,3 +1,4 @@
+import FormModal from "@/components/FormModal";
 import React from "react";
 import Image from "next/image";
 import BarCharts from "@/components/BarCharts";
@@ -63,9 +64,7 @@ const ParentProfile = async ({ params }: Params) => {
               <div className="flex items-center gap-4">
                 <h1 className="text-xl font-semibold">{parents.name}</h1>
 
-                {/* {session?.user.role === "admin" && (
-              <FormModal table={table} type="update" data={data} />
-            )} */}
+                <FormModal table="parent" type="update" data={parents} />
               </div>
               {personalInfo.map((info) => (
                 <PersonalInfoElment

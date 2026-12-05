@@ -1,35 +1,11 @@
-import dbConnect from "@/lib/mongoDB";
-import Message from "@/models/message";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { EVERYONE, canAccessChannel, forbidden, withAuth } from "@/lib/authz";
+import { getMessagesByChannel } from "@/lib/queries";
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-
-    await dbConnect();
-    await Message.create(body);
-    return NextResponse.json(
-      { message: "Message added successfully" },
-      { status: 201 }
-    );
-  } catch (error) {
-    return NextResponse.json(
-      { error: "failed to create Message" },
-      { status: 500 }
-    );
-  }
-}
-
-export async function GET(req: NextRequest) {
-  const channel = new URL(req.url).searchParams.get("channel");
-
-  await dbConnect();
-
-  try {
-    const messages = await Message.find({ channel });
-
-    return NextResponse.json(messages, { status: 200 });
-  } catch (error) {
-    NextResponse.json({ error: "Failed to fetch messages" }, { status: 500 });
-  }
-}
+// Message history for one channel. Sending goes through the `sendMessage`
+// server action, which takes the sender from the session (not the request).
+export const GET = withAuth(EVERYONE, async (req, _ctx, user) => {
+  const channel = req.nextUrl.searchParams.get("channel") ?? "";
+  if (!(await canAccessChannel(user, channel))) throw forbidden();
+  return NextResponse.json(await getMessagesByChannel(channel));
+});

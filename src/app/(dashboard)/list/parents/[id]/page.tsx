@@ -1,12 +1,16 @@
+import FormModal from "@/components/FormModal";
 import React from "react";
 import Image from "next/image";
 import BarCharts from "@/components/BarCharts";
 import PersonalInfoElment from "@/components/UI/PersonalInfoElment";
 import {
-  getAnnouncememnts,
-  getEvents,
-  getParentById,
-} from "@/lib/service-data";
+  assertCanViewParent,
+  guardPage,
+  requireObjectId,
+  requireUser,
+} from "@/lib/authz";
+import { getEvents, getParentById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import { auth } from "@/auth/auth";
 import EventCalendar from "@/components/events/EventCalendar";
 import Annocements from "@/components/Annocements";
@@ -19,7 +23,12 @@ interface Params {
 }
 
 const ParentProfile = async ({ params }: Params) => {
+  await guardPage(async () => {
+    const user = await requireUser();
+    assertCanViewParent(user, requireObjectId(params.id));
+  });
   const parents = await getParentById(params.id);
+  if (!parents) notFound();
   const session = await auth();
   const events = await getEvents();
 
@@ -55,9 +64,7 @@ const ParentProfile = async ({ params }: Params) => {
               <div className="flex items-center gap-4">
                 <h1 className="text-xl font-semibold">{parents.name}</h1>
 
-                {/* {session?.user.role === "admin" && (
-              <FormModal table={table} type="update" data={data} />
-            )} */}
+                <FormModal table="parent" type="update" data={parents} />
               </div>
               {personalInfo.map((info) => (
                 <PersonalInfoElment

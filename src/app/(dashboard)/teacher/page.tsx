@@ -1,13 +1,17 @@
-import { auth } from "@/auth/auth";
 import Annocements from "@/components/Annocements";
 import BigCalendar from "@/components/BigCalendar";
-import { getAnnouncememnts, getTeacherById } from "@/lib/service-data";
+import { requireUser, guardPage } from "@/lib/authz";
+import { getAnnouncements, getTeacherById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import React from "react";
 
 export default async function page() {
-  const announcements = await getAnnouncememnts();
-  const sesion = await auth();
-  const teacher = await getTeacherById(sesion?.user.id);
+  const user = await guardPage(() => requireUser(["teacher"]));
+  const [announcements, teacher] = await Promise.all([
+    getAnnouncements(),
+    getTeacherById(user.id),
+  ]);
+  if (!teacher) notFound();
 
   return (
     <div className="flex-1 p-4 flex gap-4 flex-col xl:flex-row h-full ">

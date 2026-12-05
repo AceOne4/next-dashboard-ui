@@ -144,7 +144,7 @@ export default function Menu({ sesssion }: Tsession) {
                   <span className="hidden lg:block">{i.label}</span>
                 </button>
               );
-            if (i.visible.includes(sesssion?.user.role))
+            if (i.visible.includes(sesssion?.user.role ?? ""))
               return (
                 <Link
                   href={i.href}

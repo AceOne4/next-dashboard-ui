@@ -16,8 +16,8 @@ const NotificationsList: React.FC<NotificationsListProps> = ({
   session,
 }) => {
   usePusherNotifications(
-    session?.user.id,
-    session?.user.role,
+    session?.user.id ?? "",
+    session?.user.role ?? "",
     setNotifications
   );
   return (

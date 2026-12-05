@@ -1,19 +1,19 @@
-import { auth } from "@/auth/auth";
 import Annocements from "@/components/Annocements";
 import BigCalendar from "@/components/BigCalendar";
 import EventCalendar from "@/components/events/EventCalendar";
-import {
-  getAnnouncememnts,
-  getEvents,
-  getStudentById,
-} from "@/lib/service-data";
+import { requireUser, guardPage } from "@/lib/authz";
+import { getAnnouncements, getEvents, getStudentById } from "@/lib/queries";
+import { notFound } from "next/navigation";
 import React from "react";
 
 async function page() {
-  const sesion = await auth();
-  const announcements = await getAnnouncememnts();
-  const events = await getEvents();
-  const student: TStudent = await getStudentById(sesion?.user.id);
+  const user = await guardPage(() => requireUser(["student"]));
+  const [announcements, events, student] = await Promise.all([
+    getAnnouncements(),
+    getEvents(),
+    getStudentById(user.id) as Promise<TStudent | null>,
+  ]);
+  if (!student) notFound();
 
   return (
     <div className="flex flex-col gap-4 p-4 xl:flex-row">

@@ -12,7 +12,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import CardHeader from "./UI/CardHeader";
-import { getISOWeekNumber } from "@/lib/fetchDataAdminPage";
+import { getISOWeekNumber } from "@/lib/attendance";
 
 const data = [
   {

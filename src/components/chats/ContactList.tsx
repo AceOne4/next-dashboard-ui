@@ -21,7 +21,6 @@ const ContactList: React.FC<{
 }> = ({ onSelectContact, session }) => {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [groupChat, setGroupChat] = useState<GroupChat[]>([]);
-  console.log(session);
 
   useEffect(() => {
     const data = async () => {

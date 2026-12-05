@@ -2,18 +2,22 @@ import Image from "next/image";
 import React from "react";
 
 export default function SearchInput({
+  value,
   setSearch,
 }: {
-  setSearch: (query: string) => void;
+  value?: string;
+  setSearch?: (query: string) => void;
 }) {
   return (
     <>
-      <Image src="/search.png" alt="serach bar" width={14} height={14} />
+      <Image src="/search.png" alt="" width={14} height={14} />
       <input
-        type="text"
+        type="search"
         placeholder="Search..."
+        aria-label="Search"
+        value={value}
         className="w-[200px] p-2 bg-transparent outline-none"
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={(e) => setSearch?.(e.target.value)}
       />
     </>
   );

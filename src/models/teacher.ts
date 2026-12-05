@@ -28,8 +28,8 @@ const teacherSchema = new Schema<ITeacher>({
   username: { type: String, required: true, unique: true },
   name: { type: String, required: true },
   surname: { type: String, required: true },
-  email: { type: String, unique: true }, // Optional field, unique
-  phone: { type: String, unique: true }, // Optional field, unique
+  email: { type: String, unique: true, sparse: true }, // optional; sparse so many docs may omit it
+  phone: { type: String, unique: true, sparse: true }, // optional; sparse so many docs may omit it
   address: { type: String, required: true },
   img: { type: String }, // Optional field for image
   bloodType: { type: String, required: true },
@@ -39,7 +39,7 @@ const teacherSchema = new Schema<ITeacher>({
   lessons: [{ type: Schema.Types.ObjectId, ref: "Lesson" }], // Array of Lesson IDs
   classes: [{ type: Schema.Types.ObjectId, ref: "Class" }], // Array of Class IDs
   birthday: { type: Date, required: true }, // Birthday field
-  password: String,
+  password: { type: String, select: false }, // never returned unless explicitly selected
 });
 
 export const Teacher =

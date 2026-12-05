@@ -19,8 +19,9 @@
 // import mongoose from "mongoose";
 
 // // Constants for passwords
-// const password1 = "AD@58616856";
-// const password2 = "AD@58616878";
+// Never hard-code real passwords here; set them in .env.local instead.
+// const password1 = process.env.SEED_ADMIN_PASSWORD_1!;
+// const password2 = process.env.SEED_ADMIN_PASSWORD_2!;
 
 // // Function to hash passwords
 // const hashPassword = async (password: string) => {
